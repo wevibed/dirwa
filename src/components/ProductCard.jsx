@@ -1,28 +1,33 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { SHOW_PRICES } from '../config.js';
 import { formatPrice } from '../lib/format.js';
 import { cardImage } from '../lib/img.js';
 import useThumb from './useThumb.js';
 
-// `priority` marks the first few visible cards: they load eagerly so the top of the gallery
-// paints fast; everything further down loads lazily as it scrolls near.
+// Product cards use responsive thumbnails first, then fall back to the original
+// photograph if a derivative is missing or cannot be served by the CDN.
 function ProductCard({ product, onOpen, compact = false, priority = false }) {
   const full = useThumb(product, { thumbnail: true });
   const ri = product.photo ? cardImage(product.photo) : null;
+  const [useOriginal, setUseOriginal] = useState(false);
+
   return (
     <button type="button" className={'card' + (compact ? ' compact' : '')} onClick={() => onOpen(product.id)}>
       <span className="ph">
         {full && (
           <img
-            src={ri ? ri.src : full}
-            srcSet={ri ? ri.srcSet : undefined}
-            sizes={ri ? (compact ? '156px' : '(max-width: 820px) 50vw, 230px') : undefined}
-            alt=""
+            src={useOriginal && product.photo ? product.photo : ri ? ri.src : full}
+            srcSet={useOriginal ? undefined : ri ? ri.srcSet : undefined}
+            sizes={useOriginal ? undefined : ri ? (compact ? '156px' : '(max-width: 820px) 50vw, 230px') : undefined}
+            alt={product.name || ''}
             width="360"
             height="270"
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
             fetchPriority={priority ? 'high' : 'low'}
+            onError={() => {
+              if (product.photo && !useOriginal) setUseOriginal(true);
+            }}
           />
         )}
       </span>
