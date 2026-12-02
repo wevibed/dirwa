@@ -3,7 +3,7 @@
 //  - /assets/* (hashed JS/CSS)      cache-first (file names change on every build)
 //  - /products, /models, /draco     stale-while-revalidate (instant, refreshed in the background)
 //  - the page itself                network-first, falls back to the cached copy when offline
-const VERSION = 'dirwa-v3';
+const VERSION = 'dirwa-v4';
 const STATIC = VERSION + '-static';
 const MEDIA = VERSION + '-media';
 
@@ -37,9 +37,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       caches.open(MEDIA).then(async (c) => {
         const hit = await c.match(req);
-        const refresh = fetch(req)
-          .then((res) => { if (res.ok) c.put(req, res.clone()); return res; })
-          .catch(() => hit);
+        const get = () => fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; });
+        // One quiet retry for a flaky phone connection, so a dropped request does not leave a blank picture.
+        const refresh = get()
+          .catch(() => new Promise((r) => setTimeout(r, 700)).then(get))
+          .catch(() => hit || Response.error());
         return hit || refresh;
       })
     );

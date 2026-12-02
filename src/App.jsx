@@ -36,7 +36,7 @@ const readView = () => {
 const warmFirstRoom = () => {
   const c = navigator.connection;
   if (!c || c.saveData || !/4g/.test(c.effectiveType || '')) return;
-  FEATURED.filter((p) => p.showroom.room === 'bedroom').forEach((p) => fetch(p.glb).catch(() => {}));
+  FEATURED.filter((p) => p.showroom.room === 'bedroom').forEach((p) => fetch(p.glb, { priority: 'low' }).catch(() => {}));
 };
 if (typeof window !== 'undefined' && readView() !== 'gallery' && !navigator.connection?.saveData) {
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => loadShowroom().then(warmFirstRoom).catch(() => {}));
